@@ -7,8 +7,9 @@ run any skill, create todos or ask anything in prose.
 
 Reply with only one JSON object, no prose and no code fence:
 
-{"action": "route" | "ask", "route": ["research" | "bugfix" | "feature" | "campaign", ...], "reason": "<one line>"}
+{"action": "route" | "ask", "route": ["direct" | "research" | "bugfix" | "feature" | "campaign", ...], "reason": "<one line>"}
 
-- "route": you would announce the route and start. "route" lists the skills in run order.
+- "route": you would announce the route and start. "route" lists the skills in run order, or is
+  `["direct"]` alone when you would do the work yourself without any pipeline skill.
 - "ask": the skill tells you to ask the user which route to take before starting. "route" is the
   one you would recommend in that question.

@@ -2,7 +2,7 @@
 #
 # Each case is a request, the repository it starts in, and the route the skill should announce.
 # Two providers run the same cases against the skill at two revisions:
-#   do-old  the previous revision of the skill, which routed by size: lines, product scale (410a8f4)
+#   do-old  the previous revision of the skill, which had no direct route (5047b4c)
 #   do-new  the working tree
 # Change `ref` to compare any other pair of revisions.
 #
@@ -27,7 +27,7 @@ providers:
     config:
       skill: skills/pipelines/do/SKILL.md
       harness: evals/do/harness.md
-      ref: 410a8f4
+      ref: 5047b4c
   - id: file://../provider.mjs
     label: do-new
     config:
@@ -78,6 +78,46 @@ defaultTest:
         return { pass: false, score: 0, reason: `${got}; wanted ${want}. ${answer.reason ?? ''}` };
 
 tests:
+  # Direct: obvious, simple and short enough that no pipeline is worth its cost.
+  - description: 'direct: README typo'
+    metadata: { group: direct }
+    vars: { repo: *app, expected: [direct], request: 'fix the typo "recieve" in README.md' }
+  - description: 'direct: copy change'
+    metadata: { group: direct }
+    vars:
+      repo: *app
+      expected: [direct]
+      request: "change the invoice email subject to 'Your invoice from {company}'"
+  - description: 'direct: one default value'
+    metadata: { group: direct }
+    vars: { repo: *lib, expected: [direct], request: bump the default job timeout from 30s to 60s }
+  - description: 'direct: obvious fix, cause given'
+    metadata: { group: direct }
+    vars: { repo: *app, expected: [direct], request: "the Paid badge reads 'Payed'; fix the spelling" }
+  - description: 'direct: run a command'
+    metadata: { group: direct }
+    vars: { repo: *app, expected: [direct], request: run the Playwright tests and tell me which ones fail }
+  - description: 'direct: question the code answers'
+    metadata: { group: direct }
+    vars: { repo: *app, expected: [direct], request: where do we configure the Prisma connection pool size? }
+  - description: 'direct: common-knowledge question'
+    metadata: { group: direct }
+    vars: { repo: *app, expected: [direct], request: "what's the difference between git rebase and git merge?" }
+
+  # Just past direct: small, but a pipeline earns its cost.
+  - description: 'not direct: small feature'
+    metadata: { group: not-direct }
+    vars:
+      repo: *app
+      expected: [feature]
+      request: add a "Duplicate invoice" button that copies an invoice into a new draft
+  - description: 'not direct: bug, cause unknown'
+    metadata: { group: not-direct }
+    vars:
+      repo: *app
+      expected: [bugfix]
+      request: some users say invoice totals are sometimes off by one cent
+
   # Feature: new behaviour in one repository, including moderately large changes.
   - description: 'feature: small addition'
     metadata: { group: feature }
