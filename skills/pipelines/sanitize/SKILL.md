@@ -89,16 +89,18 @@ with like:
      ones do not.
    - **open-code-review-delegate.** Run the `open-code-review-delegate` skill, findings only. A
      branch, range or pull request target passes its own refs. A whole-repository or path target
-     has no diff, so review a synthetic one that adds every file, without touching any ref:
+     has no diff, so scan whole files instead, still delegated (no OCR model provider needed):
 
      ```sh
-     EMPTY=$(git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m empty)
-     SNAP=$(git commit-tree "$BASE^{tree}" -p "$EMPTY" -m snapshot)
-     ocr delegate preview --format json --from "$EMPTY" --to "$SNAP"
+     ocr scan --preview --format json [--path <dir-or-files,…>]   # files to scan, no LLM call
+     ocr delegate rule --format json <path> …                      # the rules for those files
      ```
 
-     and keep only the target's paths. No `ocr` → review the target directly for correctness,
-     security and error handling, and say OCR did not run.
+     then review each file where `will_review` is true, in full, against its rules, following
+     that skill's review and output steps. `ocr scan` without `--preview` runs OCR's own model
+     instead; use it only when the user asks for that and a provider is configured. No `ocr` →
+     review the target directly for correctness, security and error handling, and say OCR did not
+     run.
 
    When all three return, check that `git status --porcelain` shows nothing outside the run
    directory. A diagnostic that changed a file: restore it, and note that in its report.
