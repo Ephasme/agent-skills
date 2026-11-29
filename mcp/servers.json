@@ -58,6 +58,18 @@
     "type": "http",
     "url": "https://google-perso.loup-peluso.com/mcp"
   },
+  "grafana-perso": {
+    "type": "stdio",
+    "command": "sops",
+    "args": [
+      "exec-env",
+      "mcp/secrets.sops.yaml",
+      "GRAFANA_EXTRA_HEADERS=$(printf '{\"CF-Access-Client-Id\":\"%s\",\"CF-Access-Client-Secret\":\"%s\"}' \"$GRAFANA_PERSO_CF_ACCESS_CLIENT_ID\" \"$GRAFANA_PERSO_CF_ACCESS_CLIENT_SECRET\") exec docker run --rm -i -e GRAFANA_URL -e GRAFANA_SERVICE_ACCOUNT_TOKEN -e GRAFANA_EXTRA_HEADERS grafana/mcp-grafana:1.6.3 --transport stdio"
+    ],
+    "env": {
+      "GRAFANA_URL": "https://grafana-api.loup-peluso.com"
+    }
+  },
   "hindsight": {
     "type": "http",
     "url": "https://hindsight-api.loup-peluso.com/mcp/realm-perso-realm/",
