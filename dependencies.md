@@ -29,10 +29,16 @@ flowchart LR
   feature -->|stage 3| execute-plan
   campaign -->|stage 5, per feature| feature
   bugfix -->|stages 1-3| debug-systematically
+  sanitize -->|stage 1 lens| scan-code-quality
+  sanitize -.->|stage 1 lens| open-code-review-delegate:::external
+  sanitize -.->|stage 1 lens| ub-mode:::external
   do -->|routes to| research
   do -->|routes to| bugfix
   do -->|routes to| feature
   do -->|routes to| campaign
+  classDef external stroke-dasharray: 4 3,stroke-width: 1px
 ```
 
-Every skill here installs on its own: none requires a skill outside this catalog.
+Dashed boxes live in other catalogs: `ub-mode` in `unclebob/ub-mode`, `open-code-review-delegate` in
+`alibaba/open-code-review`. `sanitize` falls back without either, so every skill here still installs
+on its own.
