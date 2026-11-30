@@ -58,9 +58,14 @@ a fresh worktree has none.
 4. **Open pull requests.** One per repository touched, each from its feature branch to that repo's
    default branch. When the change spans repositories, say in each description which other pull
    requests it pairs with and which must merge first.
-5. **Review.** Run the `open-code-review` skill on every pull request. Not installed → spawn an
-   independent reviewer sub-agent per pull request with the diff and the plan; no sub-agents →
-   review each diff yourself in a separate pass.
+5. **Review.** Before the first review, run `ocr llm test`. It passes → run the `open-code-review`
+   skill on every pull request. It fails, `ocr` is missing, no provider is configured, or the
+   `open-code-review` skill is not installed → run the `open-code-review-delegate` skill on the
+   same pull requests; it installs the `ocr` CLI itself when missing. A native review that fails
+   mid-run on the LLM connection switches to the delegate on the same pull request. Invoking this
+   pipeline is the user's agreement to that switch: do not stop to ask. Delegate not installed or
+   its CLI cannot be installed → spawn an independent reviewer sub-agent per pull request with the
+   diff and the plan; no sub-agents → review each diff yourself in a separate pass.
 6. **Fix.** Address every finding: fix it, or, when a finding is wrong, record why on the pull
    request rather than silently skipping it. Re-run the project's checks after the last fix. If the
    fixes changed behaviour, review once more.

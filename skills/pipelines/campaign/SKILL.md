@@ -15,7 +15,8 @@ description: >-
 compatibility: >-
   Requires git, an authenticated GitHub CLI `gh` with the `gh stack` extension (github/gh-stack),
   and a GitHub repository with stacked pull requests available. Uses the feature skill;
-  open-code-review needs its `ocr` CLI and a configured provider, with fallbacks described inside.
+  reviews use open-code-review when `ocr llm test` passes, open-code-review-delegate otherwise,
+  with further fallbacks described inside.
 disable-model-invocation: true
 ---
 
@@ -358,12 +359,17 @@ Each feature was reviewed alone by the feature skill. This pass looks for what n
 shows: features that integrate badly, logic duplicated across layers, code a later layer made dead,
 names and patterns that drifted between features, leftovers of changed plans.
 
-1. Run the `open-code-review` skill on the range from the trunk to the top of the stack, in branch
-   comparison mode with behaviour analysis, passing the epic and the strategy's approach as
-   background. Its PR mode reviews one pull request at a time; this target covers the stack whole.
-   No OCR provider → the `open-code-review-delegate` skill on the same range. Neither installed →
-   an independent reviewer sub-agent with the range diff, `epic.md` and `strategy.md`; no
-   sub-agents → review the range yourself in a separate pass.
+1. Review the range from the trunk to the top of the stack, in branch comparison mode with
+   behaviour analysis, passing the epic and the strategy's approach as background. The PR mode of
+   either review skill covers one pull request at a time; this target covers the stack whole.
+   Run `ocr llm test` first. It passes → the `open-code-review` skill. It fails, `ocr` is missing,
+   no provider is configured, or the `open-code-review` skill is not installed → the
+   `open-code-review-delegate` skill on the same range; it installs the `ocr` CLI itself when
+   missing. A native review that fails mid-run on the LLM connection switches to the delegate on
+   the same range. Invoking this pipeline is the user's agreement to that switch: do not stop to
+   ask. Delegate not installed or its CLI cannot be installed → an independent reviewer sub-agent
+   with the range diff, `epic.md` and `strategy.md`; no sub-agents → review the range yourself in
+   a separate pass.
 2. Fix each finding in the lowest layer whose diff introduced it, then `gh stack rebase --upstack`
    and `gh stack push`. A finding you reject gets a comment on its pull request saying why.
 3. Rerun the checks on every layer that changed: each must stay green on its own.
