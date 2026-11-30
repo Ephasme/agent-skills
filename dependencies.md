@@ -16,6 +16,7 @@ flowchart LR
   assess-true-quality -.->|routes to| fact-check-document
   assess-true-quality -.->|routes to| call-french-insurance-law-agent
   cbt -.->|sourcing discipline| cite-or-refuse
+  answer-minecraft -.->|sourcing discipline| cite-or-refuse
 
   refine-document -->|pass 1| strip-legacy-content
   refine-document -.->|pass 2| cite-or-refuse
