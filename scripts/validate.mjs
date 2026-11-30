@@ -41,6 +41,7 @@ const CATEGORIES = [
   'engineering',
   'family',
   'finance',
+  'games',
   'health',
   'helpers',
   'legal',
