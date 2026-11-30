@@ -30,7 +30,7 @@ Before any work, create this todo list, each item verbatim, and keep it current.
 only when the outcome after its colon holds.
 
 ```text
-0. Isolate: worktree created, dependencies installed, run directory created
+0. Isolate: checkout checked as a dedicated worktree, dependencies installed, run directory created
 1. Diagnose: three reports written, no source file changed
 2. Reconcile: one defect list written
 3. Assess: every defect kept or dropped on proof, documentation committed
@@ -38,12 +38,15 @@ only when the outcome after its colon holds.
 5. Deliver: pushed, pull request opened, checks green, merged
 ```
 
-## Isolate the work
+## Check the isolation
 
-Never work on the default branch. If the current checkout is not already a dedicated worktree on
-its own branch, create one (`git worktree add -b sanitize/<YYYY-MM-DD> <path> <base>`, or the
-environment's worktree tool if it has one) and do everything there. Install dependencies before
-running anything; a fresh worktree has none.
+Whoever hands you the work isolates it first: the dispatcher makes the work's own worktree on its
+own branch and moves your session into it. Do not create a worktree or a branch yourself. Before any
+work, check the repository: `git rev-parse --abbrev-ref HEAD` names a dedicated sanitize branch, not
+the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) nor a detached `HEAD`, and
+`git rev-parse --git-dir` differs from `--git-common-dir` (a linked worktree, not the repository's
+own clone). If not, stop and report which checkout is not isolated; do not work around it. Install
+dependencies before running anything; a fresh worktree has none.
 
 Record the commit every stage reads: `BASE=$(git rev-parse HEAD)`. Create the run directory inside
 the repository's documentation directory (`docs/`, `doc/`, or whatever the repository's
