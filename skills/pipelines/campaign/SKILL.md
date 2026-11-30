@@ -42,7 +42,7 @@ global review from being dropped at the end.
 
 ```text
 Define
-  0. Set up: campaign worktree checked, campaign files excluded, rerere enabled
+  0. Set up: campaign branch checked out, campaign files excluded, rerere enabled
   1. Brainstorm: epic.md approved by the user
   2. Strategy: strategy.md and feature files written
   3. Schedule: schedule.md written with graph, conflicts, ranks and k
@@ -51,7 +51,7 @@ Build
   5. Coordinate: replaced by feature items after stage 4
 Finish
   6. Global review: every finding fixed or rejected, pull requests marked ready
-  7. Merge: stack merged, worktrees removed
+  7. Merge: stack merged, feature worktrees removed
 ```
 
 Where the todo tool has groups or phases, create these three, so that feature items land before
@@ -69,15 +69,17 @@ to bottom.
 ## Campaign files
 
 Everything the campaign decides lives in files, not in conversation, because the features are
-implemented by fresh sub-agents that start with no memory of it. The campaign worktree is the
-checkout you were handed: the dispatcher makes it on its own branch and moves your session into it.
-Do not create it. Before stage 1 writes anything, fetch and check it: a linked worktree (`git
-rev-parse --git-dir` differs from `--git-common-dir`) on a dedicated branch, not the default branch,
-with nothing committed beyond the remote trunk (`git rev-list origin/<trunk>..HEAD` is empty; if the
-trunk moved, fast-forward to it). Otherwise stop and report. Keep the files untracked at its root,
-excluded via `$(git rev-parse --git-common-dir)/info/exclude`; untracked files survive every branch
-switch the stack makes. Enable rerere for the clone (`git config rerere.enabled true`): every
-feature lands by rebase, and `gh stack` turns rerere on only when it can prompt.
+implemented by fresh sub-agents that start with no memory of it. The campaign checkout is whatever
+checkout of the repository is at hand: the session's own directory when it belongs to that
+repository, otherwise the repository's clone. Whether it is a linked worktree, the main clone, or
+shared with other agents does not matter: never stop over it, and never create one for it. Before
+stage 1 writes anything, fetch; when `HEAD` is the default branch or detached, create the campaign
+branch from the trunk (`git switch -c campaign/<slug> origin/<trunk>`); any other branch is already
+the campaign's branch. Changes you did not make stay as they are: never stash, reset or commit them.
+Keep the files untracked at its root, excluded via `$(git rev-parse --git-common-dir)/info/exclude`;
+untracked files survive every branch switch the stack makes. Enable rerere for the clone (`git
+config rerere.enabled true`): every feature lands by rebase, and `gh stack` turns rerere on only
+when it can prompt.
 
 ```
 .campaign/<slug>/
@@ -89,8 +91,8 @@ feature lands by rebase, and `gh stack` turns rerere on only when it can prompt.
     └── …
 ```
 
-Each feature is implemented in a worktree of its own, `<campaign-worktree>-NN`, next to the
-campaign worktree. The campaign files exist only in the campaign worktree: hand sub-agents their
+Each feature is implemented in a worktree of its own, `<campaign-checkout>-NN`, next to the
+campaign checkout. The campaign files exist only in the campaign checkout: hand sub-agents their
 absolute paths.
 
 ## Stages
@@ -250,9 +252,9 @@ writing each review's findings to a file before the next, then do the whole-set 
 Run up to k features at once, each in a fresh sub-agent and its own worktree, and land each on top
 of the one stack as it finishes; without sub-agents, k is 1 and you implement each feature inline.
 Only you run `gh stack`, push, or open pull requests: gh-stack serialises its mutations across the
-clone, and one owner keeps the stack consistent. Every other repository the strategy touches needs
-a campaign worktree of its own, handed to you like the first and checked the same way (rerere
-enabled, without the campaign files); one missing is a stop condition, not one to create.
+clone, and one owner keeps the stack consistent. Every other repository the strategy touches gets
+a campaign checkout set up the same way (campaign branch, rerere enabled, without the campaign
+files).
 
 Repeat until no feature is pending or in progress:
 
@@ -267,14 +269,14 @@ Repeat until no feature is pending or in progress:
 1. **Base.** The dispatch base is the top of the stack: its top branch, or `origin/<trunk>` before
    the first feature lands. Record its commit (`git rev-parse <top>`) and the worktree path in the
    feature's status, set to `in progress`.
-2. **Worktree.** `git worktree add -b campaign/<slug>/NN-<feature-slug> <campaign-worktree>-NN
+2. **Worktree.** `git worktree add -b campaign/<slug>/NN-<feature-slug> <campaign-checkout>-NN
    <dispatch base>`, then install the dependencies there before anything runs.
 3. **Implement.** Run the `feature` skill with the feature file's description, in a fresh
    sub-agent, or inline without sub-agents. Hand it the absolute paths of `epic.md`,
    `strategy.md`, `schedule.md` and its feature file, and these overrides of the feature skill:
    - It is already on its own branch in a dedicated worktree, one per repository it touches. It
      works there, creates no other branch or worktree, and does not edit the campaign files.
-   - It skips its stage 0 (isolate) and stage 4 (open pull requests).
+   - It skips its stage 0 (set up) and stage 4 (open pull requests).
    - Its stage 5 reviews the branch's own commits instead of a pull request: `open-code-review` in
      branch comparison mode from the dispatch base to `HEAD` in each worktree, with the same
      fallbacks.
@@ -306,15 +308,15 @@ Repeat until no feature is pending or in progress:
    the dispatch base, the top and the failure; inline, you handle it. The author reruns the same
    rebase, resolves it, commits any fix, and integration resumes from step 1. Other reports wait
    their turn meanwhile, so the top does not move under the fix.
-4. **Free the branch.** `git worktree remove <campaign-worktree>-NN`; the branch stays. If it
+4. **Free the branch.** `git worktree remove <campaign-checkout>-NN`; the branch stays. If it
    refuses over untracked files, confirm none belongs to the feature, then add `--force`.
-5. **Stack it.** In the campaign worktree:
+5. **Stack it.** In the campaign checkout:
    - The first feature: `git switch campaign/<slug>/NN-<feature-slug>`, then
      `gh stack init --base <trunk> campaign/<slug>/NN-<feature-slug>`, then install the
      dependencies.
    - Every later feature: `gh stack top`, then `gh stack add campaign/<slug>/NN-<feature-slug>`,
      which adopts the branch and checks it out.
-   - Whenever the campaign worktree moves to a commit whose lockfile or manifest differs, reinstall
+   - Whenever the campaign checkout moves to a commit whose lockfile or manifest differs, reinstall
      the dependencies before running checks there.
 6. **Open its pull request** with `gh stack submit --auto`: a draft whose base is the layer below.
    Then set its title and description with `gh pr edit`. The description states:
@@ -343,7 +345,7 @@ Before the next dispatch, check that the campaign still makes sense:
 - Keep the todo list matching the feature files: a dropped feature loses its two items, and a new
   or split feature gets two.
 - A defect in a layer already built is fixed in that layer:
-  - In the campaign worktree, check out its branch and commit the fix.
+  - In the campaign checkout, check out its branch and commit the fix.
   - Run `gh stack rebase --upstack` and `gh stack push`, then rerun that layer's checks.
   - Features in progress need nothing: their recorded dispatch base keeps their rebase correct.
   - New scope goes on as a feature.
@@ -386,8 +388,7 @@ names and patterns that drifted between features, leftovers of changed plans.
    providers first: a library or schema before its consumers, a backend before its frontend.
 3. A merge the repository refuses (required approvals, branch protection, a merge queue rejection)
    is reported, never bypassed. Merging is the finish line: deploy and release nothing.
-4. Remove any feature worktree left. The campaign worktrees are not yours to remove: whoever made
-   them takes them back.
+4. Remove any feature worktree left. The campaign checkouts stay.
 
 ## Stop conditions
 
