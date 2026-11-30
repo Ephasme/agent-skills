@@ -7,8 +7,8 @@ description: >-
   with open-code-review, fixes what the review finds, and merges them in dependency order. Use when
   the user invokes /bugfix followed by a symptom, an error, a failing test or an issue link.
 compatibility: >-
-  Requires git and an authenticated GitHub CLI `gh`. open-code-review needs its `ocr` CLI and a
-  configured provider, with fallbacks described inside.
+  Requires git and an authenticated GitHub CLI `gh`. Reviews use open-code-review when `ocr llm
+  test` passes, open-code-review-delegate otherwise, with further fallbacks described inside.
 disable-model-invocation: true
 ---
 
@@ -71,11 +71,16 @@ around it. Install dependencies before running anything; a fresh worktree has no
    traced, the reproduction command with its output before and after the fix, and any damage
    repaired or left for the user. When the fix spans repositories, say in each description which
    other pull requests it pairs with and which must merge first.
-5. **Review.** Run the `open-code-review` skill on every pull request, passing the root cause and the
-   reproduction as background so the review checks that the fix addresses the cause, not the
-   symptom. No OCR provider → the `open-code-review-delegate` skill on the same pull request.
-   Neither installed → an independent reviewer sub-agent per pull request with the diff and the
-   root cause; no sub-agents → review each diff yourself in a separate pass.
+5. **Review.** Before the first review, run `ocr llm test`. It passes → run the `open-code-review`
+   skill on every pull request, passing the root cause and the reproduction as background so the
+   review checks that the fix addresses the cause, not the symptom. It fails, `ocr` is missing, no
+   provider is configured, or the `open-code-review` skill is not installed → run the
+   `open-code-review-delegate` skill on the same pull requests with the same background; it
+   installs the `ocr` CLI itself when missing. A native review that fails mid-run on the LLM
+   connection switches to the delegate on the same pull request. Invoking this pipeline is the
+   user's agreement to that switch: do not stop to ask. Delegate not installed or its CLI cannot be
+   installed → an independent reviewer sub-agent per pull request with the diff and the root
+   cause; no sub-agents → review each diff yourself in a separate pass.
 6. **Fix findings.** Address every finding: fix it, or, when a finding is wrong, record why on the
    pull request rather than silently skipping it. Rerun the stage 2 test and the project's checks
    after the last fix, then commit and push. If the fixes changed behaviour, review once more.
