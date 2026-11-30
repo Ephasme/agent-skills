@@ -27,7 +27,7 @@ only when the outcome after its colon holds. The list is what keeps a long run f
 dropping the review or the merge at the end.
 
 ```text
-0. Isolate: every checkout checked as a dedicated worktree, dependencies installed
+0. Set up: fix branch checked out in every repository, dependencies installed
 1. Debug: debug-systematically loaded, symptom reproduced
 2. Prove: root cause shown by a test that fails
 3. Fix: root cause fixed, test passing, current damage repaired or reported
@@ -37,15 +37,16 @@ dropping the review or the merge at the end.
 7. Merge: pull requests merged in dependency order
 ```
 
-## Check the isolation
+## Set up
 
-Whoever hands you the work isolates it first: the dispatcher makes the work's own worktree on its
-own branch and moves your session into it. Do not create a worktree or a branch yourself. Before any
-work, check every repository the fix touches: `git rev-parse --abbrev-ref HEAD` names a dedicated
-fix branch, not the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) nor a
-detached `HEAD`, and `git rev-parse --git-dir` differs from `--git-common-dir` (a linked worktree,
-not the repository's own clone). If not, stop and report which checkout is not isolated; do not work
-around it. Install dependencies before running anything; a fresh worktree has none.
+Work in whatever checkout of each repository the fix touches is at hand: the session's own
+directory when it belongs to that repository, otherwise the repository's clone. Whether it is a
+linked worktree, the main clone, or shared with other agents does not matter: never stop over it,
+and never create a worktree. Before any work, in each repository, fetch; when `HEAD` is the default
+branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) or detached, create the fix branch
+there (`git switch -c fix/<slug>`); any other branch is already the work's branch. Changes you did
+not make stay as they are: never stash, reset or commit them, and stage only your own. Install
+dependencies when they are missing.
 
 ## Stages
 

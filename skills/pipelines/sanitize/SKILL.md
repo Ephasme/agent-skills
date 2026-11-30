@@ -30,7 +30,7 @@ Before any work, create this todo list, each item verbatim, and keep it current.
 only when the outcome after its colon holds.
 
 ```text
-0. Isolate: checkout checked as a dedicated worktree, dependencies installed, run directory created
+0. Set up: sanitize branch checked out, dependencies installed, run directory created
 1. Diagnose: three reports written, no source file changed
 2. Reconcile: one defect list written
 3. Assess: every defect kept or dropped on proof, documentation committed
@@ -38,15 +38,16 @@ only when the outcome after its colon holds.
 5. Deliver: pushed, pull request opened, checks green, merged
 ```
 
-## Check the isolation
+## Set up
 
-Whoever hands you the work isolates it first: the dispatcher makes the work's own worktree on its
-own branch and moves your session into it. Do not create a worktree or a branch yourself. Before any
-work, check the repository: `git rev-parse --abbrev-ref HEAD` names a dedicated sanitize branch, not
-the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`) nor a detached `HEAD`, and
-`git rev-parse --git-dir` differs from `--git-common-dir` (a linked worktree, not the repository's
-own clone). If not, stop and report which checkout is not isolated; do not work around it. Install
-dependencies before running anything; a fresh worktree has none.
+Work in whatever checkout of the repository is at hand: the session's own directory when it belongs
+to that repository, otherwise the repository's clone. Whether it is a linked worktree, the main
+clone, or shared with other agents does not matter: never stop over it, and never create a
+worktree. Before any work, fetch; when `HEAD` is the default branch (`git symbolic-ref --short
+refs/remotes/origin/HEAD`) or detached, create the sanitize branch there (`git switch -c
+sanitize/<slug>`); any other branch is already the work's branch. Changes you did not make stay as
+they are: never stash, reset or commit them, and stage only your own. Install dependencies when
+they are missing.
 
 Record the commit every stage reads: `BASE=$(git rev-parse HEAD)`. Create the run directory inside
 the repository's documentation directory (`docs/`, `doc/`, or whatever the repository's
