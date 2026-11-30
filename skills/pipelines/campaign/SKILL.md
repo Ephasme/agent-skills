@@ -41,7 +41,7 @@ global review from being dropped at the end.
 
 ```text
 Define
-  0. Set up: campaign worktree created, campaign files excluded, rerere enabled
+  0. Set up: campaign worktree checked, campaign files excluded, rerere enabled
   1. Brainstorm: epic.md approved by the user
   2. Strategy: strategy.md and feature files written
   3. Schedule: schedule.md written with graph, conflicts, ranks and k
@@ -68,12 +68,15 @@ to bottom.
 ## Campaign files
 
 Everything the campaign decides lives in files, not in conversation, because the features are
-implemented by fresh sub-agents that start with no memory of it. Before stage 1 writes anything,
-fetch the current repository and add a worktree for the campaign, detached at the remote trunk
-(`git worktree add --detach <path> origin/<trunk>`). Keep the files untracked at its root, excluded
-via `$(git rev-parse --git-common-dir)/info/exclude`; untracked files survive every branch switch
-the stack makes. Enable rerere for the clone (`git config rerere.enabled true`): every feature
-lands by rebase, and `gh stack` turns rerere on only when it can prompt.
+implemented by fresh sub-agents that start with no memory of it. The campaign worktree is the
+checkout you were handed: the dispatcher makes it on its own branch and moves your session into it.
+Do not create it. Before stage 1 writes anything, fetch and check it: a linked worktree (`git
+rev-parse --git-dir` differs from `--git-common-dir`) on a dedicated branch, not the default branch,
+with nothing committed beyond the remote trunk (`git rev-list origin/<trunk>..HEAD` is empty; if the
+trunk moved, fast-forward to it). Otherwise stop and report. Keep the files untracked at its root,
+excluded via `$(git rev-parse --git-common-dir)/info/exclude`; untracked files survive every branch
+switch the stack makes. Enable rerere for the clone (`git config rerere.enabled true`): every
+feature lands by rebase, and `gh stack` turns rerere on only when it can prompt.
 
 ```
 .campaign/<slug>/
@@ -246,9 +249,9 @@ writing each review's findings to a file before the next, then do the whole-set 
 Run up to k features at once, each in a fresh sub-agent and its own worktree, and land each on top
 of the one stack as it finishes; without sub-agents, k is 1 and you implement each feature inline.
 Only you run `gh stack`, push, or open pull requests: gh-stack serialises its mutations across the
-clone, and one owner keeps the stack consistent. Every other repository the strategy touches gets
-a campaign worktree of its own, made like the first (detached at its remote trunk, rerere
-enabled), without the campaign files.
+clone, and one owner keeps the stack consistent. Every other repository the strategy touches needs
+a campaign worktree of its own, handed to you like the first and checked the same way (rerere
+enabled, without the campaign files); one missing is a stop condition, not one to create.
 
 Repeat until no feature is pending or in progress:
 
@@ -377,7 +380,8 @@ names and patterns that drifted between features, leftovers of changed plans.
    providers first: a library or schema before its consumers, a backend before its frontend.
 3. A merge the repository refuses (required approvals, branch protection, a merge queue rejection)
    is reported, never bypassed. Merging is the finish line: deploy and release nothing.
-4. Remove the campaign worktrees and any feature worktree left.
+4. Remove any feature worktree left. The campaign worktrees are not yours to remove: whoever made
+   them takes them back.
 
 ## Stop conditions
 

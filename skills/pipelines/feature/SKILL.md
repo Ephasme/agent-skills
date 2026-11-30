@@ -22,7 +22,7 @@ only when the outcome after its colon holds. The list is what keeps a long run f
 dropping the review or the merge at the end.
 
 ```text
-0. Isolate: worktree created per repository, dependencies installed
+0. Isolate: every checkout checked as a dedicated worktree, dependencies installed
 1. Plan: plan written
 2. Harden: plan hardened in fix mode
 3. Implement: plan executed
@@ -33,12 +33,16 @@ dropping the review or the merge at the end.
 8. Merge: pull requests merged in dependency order
 ```
 
-## Isolate the work
+## Check the isolation
 
-Never work on the default branch. If the current checkout is not already a dedicated worktree on its
-own feature branch, create one per repository the feature touches (`git worktree add -b <branch>
-<path> <base>`, or the environment's worktree tool if it has one) and do everything there. Install
-dependencies in the new worktree before running anything; a fresh worktree has none.
+Whoever hands you the work isolates it first: the dispatcher makes the work's own worktree on its
+own branch and moves your session into it. Do not create a worktree or a branch yourself. Before any
+work, check every repository the feature touches: `git rev-parse --abbrev-ref HEAD` names a
+dedicated feature branch, not the default branch (`git symbolic-ref --short
+refs/remotes/origin/HEAD`) nor a detached `HEAD`, and `git rev-parse --git-dir` differs from
+`--git-common-dir` (a linked worktree, not the repository's own clone). If not, stop and report
+which checkout is not isolated; do not work around it. Install dependencies before running anything;
+a fresh worktree has none.
 
 ## Stages
 

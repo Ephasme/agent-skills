@@ -103,8 +103,9 @@ Between two skills, hand over:
 - **After `research`.** Pass the report's answer and path to the next skill. If the answer removes
   the reason for what comes next (the thing already exists, the premise is false, the recommended
   option is to do nothing), stop and report instead of building on it.
-- **After `bugfix`.** The next skill starts from the default branch once the fix has merged, so it
-  builds on fixed code.
+- **After `bugfix`.** Once the fix has merged, the next skill builds on fixed code: in the same
+  worktree, rebase its branch onto the updated default branch before it starts. It creates no
+  worktree.
 - **After `feature` or `campaign`.** Nothing follows them in a route; they are its last step.
 
 Each skill keeps its own stop conditions and user gates, such as `campaign`'s epic approval. A skill
