@@ -165,14 +165,15 @@
   },
   "overlord": {
     "type": "stdio",
-    "command": "docker",
+    "command": "sh",
     "args": [
-      "exec",
-      "-i",
-      "overlord",
-      "overlord",
-      "mcp"
-    ]
+      "-c",
+      "exec \"$HOME/.local/bin/overlord\" mcp"
+    ],
+    "env": {
+      "OVERLORD_URL": "${OVERLORD_URL}",
+      "OVERLORD_TOKEN": "${OVERLORD_TOKEN}"
+    }
   },
   "shadcn": {
     "type": "stdio",
