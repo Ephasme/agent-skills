@@ -108,7 +108,6 @@
     "type": "http",
     "url": "https://mcp.notion.com/mcp?account=perso"
   },
-      "RAVEN_URL": "http://127.0.0.1:7811"
   "slack": {
     "type": "http",
     "url": "https://mcp.slack.com/mcp",
