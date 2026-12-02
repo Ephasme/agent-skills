@@ -165,8 +165,7 @@ if [ -e "$target/.git" ]; then
 fi
 if [ -e "$main/.git" ]; then echo "branch_head=$(git -C "$main" rev-parse -q --verify refs/heads/{loc.branch} || true)"; fi
 echo "session_exists=$(flag test -e "$sdir/{fname}")"
-echo "session_lock=$(flag test -e "$sdir/.{fname}.lock.os")"
-echo "session_proc=$(pgrep -f -- {shlex.quote(fname)} | head -1 || true)"
+echo "session_proc=$(lsof -t -- "$sdir/{fname}" 2>/dev/null | head -1 || true)"
 echo "tmux_live=$(flag tmux has-session -t ={tmux})"
 echo "skills=$(ls "$HOME/.agents/skills" 2>/dev/null | wc -l | tr -d ' ')"
 """
@@ -175,7 +174,8 @@ echo "skills=$(ls "$HOME/.agents/skills" 2>/dev/null | wc -l | tr -d ' ')"
 
 
 def session_live(facts: dict[str, str]) -> bool:
-    return bool(facts.get("session_lock") and facts.get("session_proc"))
+    """omp keeps its transcript open for writing; its lock files outlive it, so they prove nothing."""
+    return bool(facts.get("session_proc"))
 
 
 # ---------------------------------------------------------------- toolchain plan

@@ -69,7 +69,7 @@ from `origin` when absent). The tmux session defaults to `omp-<worktree dir>`.
   fails with "command not found".
 - The session directory name is derived from the home-relative cwd, so it is identical on both
   machines; lock files (`.<name>.jsonl.lock*`) are never copied.
-- A live session on the server shows as a `.lock.os` file plus an `omp` process with the session
-  file name in its command line.
+- A live session is an `omp` process holding its transcript open (`lsof -t -- <file>.jsonl`). The
+  `.<name>.jsonl.lock.os` files stay behind after omp exits, so they prove nothing.
 - Nothing is pushed: branches travel in a git bundle. Ignored files (build caches, `target/`,
   `node_modules/`, coverage) are not copied; the server rebuilds them.
