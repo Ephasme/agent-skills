@@ -49,6 +49,10 @@ no global skills directory, and fails once per skill. The install copies into
 - Skills are self-contained. Helpers live in the skill's own `scripts/`, copied rather than shared,
   because skills install independently.
 - A skill that fans work out to sub-agents gives a serial fallback for agents that have none.
+- A `<language>-practices` skill is a plug-in for `sanitize`: its `metadata` names `language`,
+  `extensions` and `manifests`, and the validator checks its section, gate-table and rule shape.
+  Each gate row carries a `Tier` (`quick`, `regular`, `deep`): the cheapest `/sanitize --mode`
+  that runs it. Add a language by adding one; never name a language inside `sanitize`.
 - `CLAUDE.md` is a symlink to `AGENTS.md`; only mention it on a line that also names `AGENTS.md`.
 - No absolute home paths with a real user name, no `__pycache__` or `*.pyc`, no file over 1 MiB.
 - `agents/*.md` are omp sub-agent definitions. They're exempt from the portability rules and the
