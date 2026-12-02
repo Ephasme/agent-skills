@@ -51,8 +51,12 @@ A lens or check a mode turns off is listed as off in `README.md`, not as fallen 
 
 ## Track the pipeline
 
-Before any work, create this todo list, each item verbatim, and keep it current. Mark an item done
-only when the outcome after its colon holds.
+The todo list is how nothing gets skipped: every lens, root, defect and fix is an item, and the
+run is not over while one is open. Create it with the agent's task-list tool before any other
+action, including reading code. With no such tool, keep it as a Markdown checklist: in the reply
+until Set up creates the run directory, then as `todo.md` there, rewritten after every item.
+
+Start with these items, each verbatim:
 
 ```text
 0. Set up: mode resolved, sanitize branch checked out, languages and roots recorded, dependencies installed, baseline written
@@ -62,6 +66,31 @@ only when the outcome after its colon holds.
 4. Fix: every kept defect fixed, checks passing, fixes committed
 5. Deliver: pushed, pull request opened, checks green, merged
 ```
+
+Expand the list as the work becomes known, before starting the work the new items cover:
+
+- Once languages and roots are recorded, under 0: `Baseline <language> <root>: every gate of the
+  mode run, exit code and output in baseline.md`, one per root.
+- Before stage 1, under 1: `Lens <name>: native report and JSON written`, one per lens the mode
+  turns on, `lang-<language>` lenses included.
+- After stage 2, under 3: `Assess batch-NN (D-xxx to D-yyy): every defect kept or dropped with
+  proof`, one per batch.
+- After stage 3, under 4: `Fix D-NNN: gates green, committed, README.md status set`, one per kept
+  defect.
+- Before stage 5, under 5: `Byproducts: every path new since status-before.txt deleted`,
+  `Pull request: opened, links README.md`, `Checks: green on the last push`, `Merge: merged`.
+
+Rules:
+
+- Mark an item done only when the outcome after its colon holds, and say what shows it (a file
+  path, a commit, an exit code). A parent is done only when every child is done or blocked.
+- Never delete, merge or reword an item to close it. It ends `done`, or `blocked` with the reason,
+  which also goes in `README.md`. A check the mode turns off gets no item.
+- Before starting a stage, re-read the list and finish any open item from an earlier one.
+- Each sub-agent keeps its own list for its unit: an assessor, one item per defect id in its
+  batch; a lens, one per root or check it runs. Its reply names any item it could not close, and
+  that item stays open in the main list.
+- Deliver only with no item open but stage 5's own; the report gives the list's final counts.
 
 ## Set up
 
@@ -294,6 +323,7 @@ the pull request carrying it alone.
 
 - Mode, target, `BASE`, languages with their skills and roots (and any uncovered language), which
   lenses and checks ran, which the mode turned off, and which fell back.
-- Counts: found per lens, reconciled, kept, dropped, reversed, blocked.
+- Counts: found per lens, reconciled, kept, dropped, reversed, blocked; todo items done and
+  blocked, with each blocked item's reason.
 - Pull request link and merge state, and the path of the run directory.
 - Anything left unverified (a suite that could not run, a gate that did not).
