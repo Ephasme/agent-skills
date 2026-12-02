@@ -34,8 +34,8 @@ a script can check, and CI installs the whole catalog for `codex`, `cursor`, `op
 ## Install
 
 ```sh
-npx -y skills@latest add git@github.com:Ephasme/agent-skills.git --skill '*' -g --yes --agent universal
-npx -y skills@latest add git@github.com:Ephasme/agent-skills.git --list   # see what's available
+npx -y skills@latest add git@github.com:spare-cycles/agent-skills.git --skill '*' -g --yes --agent universal
+npx -y skills@latest add git@github.com:spare-cycles/agent-skills.git --list   # see what's available
 npx skills update                                                         # pull newer versions
 ```
 
