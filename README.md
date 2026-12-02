@@ -88,3 +88,10 @@ npx -y skills@latest add . --skill '*' -g --yes --agent universal   # install yo
 ```
 
 The full rule set, with the reason for each rule, is in `scripts/validate.mjs`.
+
+To add a language to `/sanitize`, copy an existing `skills/engineering/<language>-practices/`
+skill, set its `metadata` (`language`, `extensions`, `manifests`) and rewrite its gates and rules
+from that language's primary sources. Give each gate a `Tier`, the cheapest `--mode` that runs it:
+`quick` for fast static checks, `regular` for the suites, coverage and network audits, `deep` for
+slow or evidence-only tools. `scripts/validate.mjs` checks the shape the pipeline reads; the
+pipeline finds the skill by its name, so nothing else changes.

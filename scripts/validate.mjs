@@ -293,6 +293,91 @@ async function checkSkill(category, slug) {
   if (content.includes('$SKILL_DIR') && !/\$SKILL_DIR.{0,120}notation/s.test(content)) {
     fail(skillMd, 'uses $SKILL_DIR without explaining the notation');
   }
+
+  if (slug.endsWith('-practices')) await checkPractices(dir, skillMd, content, body);
+}
+
+// A `<language>-practices` skill is a plug-in: the sanitize pipeline discovers it by
+// name, finds its files through `metadata`, and reads its sections by heading. Adding
+// a language is adding one more skill of this shape, so the shape is checked here.
+const PRACTICES_METADATA = ['language', 'extensions', 'manifests'];
+const PRACTICES_SECTIONS = ['Read the project first', 'Gates', 'Rules', 'Audit mode', 'Fix mode', 'Sources'];
+const PRACTICES_RULES_SECTIONS = ['Contents', 'Version baseline', 'Rules'];
+const PRACTICES_RULE_FIELDS = ['Since', 'Detection signals', 'Severity hint', 'Refactor direction', 'Counter-signals', 'Sources'];
+const GATES_HEADER = /^\|\s*Gate\s*\|\s*Tier\s*\|\s*Audit \(read-only\)\s*\|\s*Fix\s*\|\s*Failure means\s*\|\s*$/m;
+const GATE_TIERS = ['quick', 'regular', 'deep'];
+// sanitize names these two gates: Tests feeds mutator and the fix stage, Coverage feeds crapper.
+const REQUIRED_GATES = ['Tests', 'Coverage'];
+
+const headings = (text, level) => {
+  let fenced = false;
+  const out = [];
+  for (const line of text.split('\n')) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const m = !fenced && line.match(new RegExp(`^#{${level}} (.+?)\\s*$`));
+    if (m) out.push(m[1]);
+  }
+  return out;
+};
+
+async function checkPractices(dir, skillMd, content, body) {
+  const block = content.slice(4, content.indexOf('\n---', 3) + 1);
+  const metadata = block.match(/^metadata:\s*\n((?:[ \t]+.*\n?)+)/m)?.[1] ?? '';
+  for (const key of PRACTICES_METADATA) {
+    if (!new RegExp(`^[ \\t]+${key}:\\s*\\S`, 'm').test(metadata)) fail(skillMd, `practices skill needs \`metadata.${key}\``);
+  }
+  // The lens name and discovery both key on the language, so it must match the directory.
+  const language = metadata.match(/^[ \t]+language:\s*["']?([^"'\s]+)/m)?.[1];
+  const expected = dir.split(sep).pop().replace(/-practices$/, '');
+  if (language && language !== expected) {
+    fail(skillMd, `metadata.language "${language}" != "${expected}" (the directory name without -practices)`);
+  }
+  const sections = headings(body, 2);
+  if (sections.join('|') !== PRACTICES_SECTIONS.join('|')) {
+    fail(skillMd, `practices skill sections must be exactly: ${PRACTICES_SECTIONS.join(', ')} (found: ${sections.join(', ')})`);
+  }
+  checkGates(skillMd, body);
+
+  const rulesPath = join(dir, 'references', 'rules.md');
+  if (!TRACKED_SET.has(rulesPath)) return fail(skillMd, 'practices skill needs a tracked references/rules.md');
+  const rules = await readFile(rulesPath, 'utf-8');
+  const rulesSections = headings(rules, 2);
+  if (rulesSections.join('|') !== PRACTICES_RULES_SECTIONS.join('|')) {
+    fail(rulesPath, `sections must be exactly: ${PRACTICES_RULES_SECTIONS.join(', ')} (found: ${rulesSections.join(', ')})`);
+  }
+  const ruleBlocks = rules.split(/^### /m).slice(1);
+  if (ruleBlocks.length === 0) fail(rulesPath, 'no `### <ID>-NN — <rule>` entries');
+  for (const ruleBlock of ruleBlocks) {
+    const title = ruleBlock.split('\n')[0];
+    if (!/^[A-Z]{2,4}-\d{2,3} — \S/.test(title)) {
+      fail(rulesPath, `rule heading "${title.slice(0, 60)}" must read "<ID>-NN — <rule>"`);
+      continue;
+    }
+    const fields = [...ruleBlock.matchAll(/^\*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+    if (fields.join('|') !== PRACTICES_RULE_FIELDS.join('|')) {
+      fail(rulesPath, `${title.split(' ')[0]} fields must be, in order: ${PRACTICES_RULE_FIELDS.join(', ')}`);
+    }
+  }
+}
+
+// The Gates table drives sanitize's --mode: each row's Tier is the cheapest mode that runs it.
+function checkGates(skillMd, body) {
+  const lines = body.split('\n');
+  const start = lines.findIndex((l) => GATES_HEADER.test(l));
+  if (start === -1) return fail(skillMd, 'practices skill needs a `| Gate | Tier | Audit (read-only) | Fix | Failure means |` table');
+  const rows = new Map();
+  for (const line of lines.slice(start + 2)) {
+    if (!line.startsWith('|')) break;
+    const [gate, tier] = line.split('|').slice(1, 3).map((c) => c.trim());
+    rows.set(gate, tier);
+    if (!GATE_TIERS.includes(tier)) fail(skillMd, `gate "${gate}" has tier "${tier}", not one of ${GATE_TIERS.join('|')}`);
+  }
+  for (const gate of REQUIRED_GATES) {
+    if (!rows.has(gate)) fail(skillMd, `practices skill needs a gate named exactly "${gate}"`);
+  }
+  if (![...rows.values()].includes('quick')) {
+    fail(skillMd, 'practices skill needs at least one `quick` gate, or --mode=quick checks nothing');
+  }
 }
 
 async function main() {

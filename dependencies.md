@@ -32,7 +32,8 @@ flowchart LR
   bugfix -->|stages 1-3| debug-systematically
   sanitize -->|stage 1 lens| scan-code-quality
   sanitize -.->|stage 1 lens| open-code-review-delegate:::external
-  sanitize -.->|stage 1 lens| ub-mode:::external
+  sanitize -.->|stage 1 lens, stage 4 fix discipline| ub-mode:::external
+  sanitize -.->|lang lens, assess, fix; found by name| practices["&lt;language&gt;-practices"]
   do -->|routes to| research
   do -->|routes to| bugfix
   do -->|routes to| feature
@@ -42,4 +43,6 @@ flowchart LR
 
 Dashed boxes live in other catalogs: `ub-mode` in `unclebob/ub-mode`, `open-code-review-delegate` in
 `alibaba/open-code-review`. `sanitize` falls back without either, so every skill here still installs
-on its own.
+on its own. It finds every installed `<language>-practices` skill by name and uses the ones whose
+`metadata.extensions` match the target, so adding a language changes neither `sanitize` nor this
+graph.
