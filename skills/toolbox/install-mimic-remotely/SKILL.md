@@ -11,11 +11,12 @@ description: >-
   Mac, import Claude Code credentials into Mimic, start or stop the Mimic proxy, enable rtk or
   headroom compression, enable auto routing, or wire a coding client to Mimic. Triggers: install
   mimic, put my Anthropic credentials into Mimic, start the proxy, rtk-proxy, auto routing,
-  connect claude code in vscode, omp status bar.
+  connect claude code in vscode, omp status bar, arm an OpenRouter fallback.
 compatibility: >-
   Subject: Mimic 1.6.x (cask les-sherpas/tap/mimic, arm64, macOS 26+), proxyd control API and
-  rtk-proxy 1.3.0, and Mimic's client connectors (omp, OpenCode, Claude Code VS Code, Copilot
-  Chat). Behaviour verified end to end on 2026-12-04 against a remote Mac running macOS 26.5.2 /
+  rtk-proxy 1.3.0, Mimic's client connectors (omp, OpenCode, Claude Code VS Code, Copilot
+  Chat) and OpenRouter's provisioning API. Behaviour verified end to end on 2026-12-04 against a
+  remote Mac running macOS 26.5.2 /
   arm64. The control API is unversioned and internal: try the likely method and read the
   405/422 error text when a route or body shape is rejected.
 ---
@@ -129,7 +130,9 @@ Known routes (methods matter; wrong method → `405` with an empty body):
 | Route | Method | Body |
 |---|---|---|
 | `/status` | GET | — (accounts, active, proxyRunning/Url, compression, autoRouter, usage) |
-| `/providers`, `/providers/{id}/key`, `/providers/{id}/test` | GET/POST/PUT | provider config |
+| `/providers` | GET, POST | POST body needs `name`; returns `id p-…`, `hasKey`, `status` |
+| `/providers/{id}/key` | PUT | `{"key":"…"}` → `{"hasKey":true}` |
+| `/providers/{id}/test` | POST | `{}` → `{"ok":true,"status":200}` |
 | `/backup/export`, `/backup/import` | POST | `{"path":"/abs/file.json"}` |
 | `/proxy/start`, `/proxy/stop` | POST | `{}` |
 | `/settings/compression` | PUT | `{"tool":"off"\|"rtk"\|"headroom"}` |
@@ -406,6 +409,81 @@ curl -s "$URL/v1/messages" -H "x-api-key: $(cat "$D/local-key-omp")" \
 Expect `/readyz` 200 and a `msg_…` id per key (`local-key-omp`, `local-key-claude-vscode`), and
 `/clients` back with `connected` plus `ompExtension: installed`.
 
+## 9. OpenRouter fallback (optional)
+
+Mimic's fallback providers serve when every pooled account is locked. `/status.fallbackReady`
+reports whether one is armed; it is `false` with no provider.
+
+**Mint a per-machine key from the management key.** Only a management (provisioning) key can
+list and create keys under `/api/v1/keys`; an inference key cannot. Keep the management key in a
+secret store, never in the repo, a shell profile or a transcript.
+
+```bash
+# 1Password: session token in OP_SESSION_<shorthand>, from `op signin --raw`
+op account list
+op item list --format=json | jq -r '.[] | select(.title|test("openrouter";"i")) | [.id,.title] | @tsv'
+MGMT="$(op item get <item-id> --fields credential --reveal)"
+
+RESP=$(curl -s -X POST https://openrouter.ai/api/v1/keys \
+  -H "Authorization: Bearer $MGMT" -H "Content-Type: application/json" \
+  -d '{"name":"mimic - <person>"}')
+printf '%s' "$RESP" | jq '{key_len:(.key|length), data:.data}'
+KEY=$(printf '%s' "$RESP" | jq -r .key)
+curl -s -H "Authorization: Bearer $KEY" https://openrouter.ai/api/v1/key | jq '.data.label'
+```
+
+The response's `data` carries `hash`, `label` (`sk-or-v1-7ee…722`), `limit` and `usage`; the key
+itself appears once. Name one key per machine so revocation stays surgical, and never reuse a
+key across Macs.
+
+**Read the model id from the live catalog**, because aliases move:
+
+```bash
+curl -s https://openrouter.ai/api/v1/models \
+  | jq -r '.data[] | select(.id|test("deepseek")) | .id' | grep -i flash
+```
+
+`deepseek/deepseek-v4.1-flash` is the 4.1 Flash slug. `~deepseek/deepseek-flash-latest` is a
+floating alias, not 4.1-specific, and no `…-v4.1-flash-latest` id exists — do not invent one.
+
+**Register the provider.** `POST /providers` requires `name` and answers `id: p-…`,
+`hasKey: false`, `status: {"state":"noKey"}`. Presets: `openrouter`, `deepseek`, `ollama`,
+`groq`, `cerebras`, `google`, `custom`.
+
+```bash
+BODY='{"name":"OpenRouter","kind":"anthropic","preset":"openrouter",
+ "baseUrl":"https://openrouter.ai/api","auth":"bearer","enabled":true,
+ "models":{"default":"deepseek/deepseek-v4.1-flash",
+           "opus":"deepseek/deepseek-v4.1-flash",
+           "haiku":"deepseek/deepseek-v4.1-flash"}}'
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d "$BODY" "http://127.0.0.1:$PORT/providers"
+```
+
+A family left unmapped (`opus`, `sonnet`, `haiku`) fails when a client asks for it; map all of
+them to the same model when the fallback must answer every Claude request. Then set the key and
+test:
+
+```bash
+curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"key":"<openrouter key>"}' "http://127.0.0.1:$PORT/providers/$PID/key"   # {"hasKey":true}
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{}' "http://127.0.0.1:$PORT/providers/$PID/test"                          # {"ok":true,"status":200}
+```
+
+**Keep the key off the ssh command line** — it would land in `ps` and shell history. Write it to
+a 0600 file over stdin, read it remotely, delete it, and compare hashes instead of printing:
+
+```bash
+printf '%s' "$KEY" | ssh <alias> 'umask 077; cat > ~/.or.key'
+# remote: ORKEY=$(cat ~/.or.key); PUT it; rm -f ~/.or.key
+sha256sum '<local key file>'                      # equals the provider-keys value
+python3 -c "import json,hashlib,os;p=os.path.expanduser('~/Library/Application Support/SherpasProxy/provider-keys.json');print(hashlib.sha256(json.load(open(p))['<provider id>'].encode()).hexdigest())"
+```
+
+Verify `/status.fallbackReady` is `true`, `/providers` shows `hasKey: true` with `status:
+{"state":"ok"}`, and the OpenRouter key list holds exactly one key named `mimic - <person>`.
+
 ## Failure modes
 
 | Symptom | Cause | Fix |
@@ -421,6 +499,10 @@ Expect `/readyz` 200 and a `msg_…` id per key (`local-key-omp`, `local-key-cla
 | `PUT /clients/{id}/connect` → `405` | connect is `POST` | use `POST` with `{}` |
 | `~/.omp/extensions` does not exist | extension lives under the agent dir | check `~/.omp/agent/extensions/mimic-status.ts` |
 | VS Code still calls api.anthropic.com | window not reloaded | reload the VS Code window |
+| `POST /providers` → 422 `missing field name` | body needs `name` (and a model mapping) | send the preset fields above |
+| `PUT /providers/{id}/key` → 422 `missing field key` | body must be `{"key":"…"}` | set the key after creating the provider |
+| `fallbackReady: false` | no enabled provider with a key | add one and `POST …/test` |
+| fallback answers `model_unsupported` | requested family not mapped | set `opus`/`sonnet`/`haiku` to the fallback id |
 
 ## Cleanup and safety
 
