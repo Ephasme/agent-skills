@@ -21,8 +21,6 @@ format, one directory per skill at `skills/<category>/<skill>/SKILL.md`. The rep
 | Validate the catalog | `node scripts/validate.mjs` (`--quiet` for errors only) |
 | Install this working tree into the store | `npx -y skills@latest add . --skill '*' -g --yes --agent universal` |
 | Edit or rotate a secret | `sops mcp/secrets.sops.yaml` |
-| Eval the `do` skill's routing, old vs new | `npx -y promptfoo@latest eval -c evals/do/promptfooconfig.yaml --no-cache` (needs `omp`) |
-| Eval when `do` and `feature` trigger research | `npx -y promptfoo@latest eval -c evals/research/promptfooconfig.yaml --no-cache` (needs `omp`) |
 
 Always pass `--agent universal` with `-g`. Without it the CLI also targets `promptscript`, which has
 no global skills directory, and fails once per skill. The install copies into
@@ -49,10 +47,11 @@ no global skills directory, and fails once per skill. The install copies into
 - Skills are self-contained. Helpers live in the skill's own `scripts/`, copied rather than shared,
   because skills install independently.
 - A skill that fans work out to sub-agents gives a serial fallback for agents that have none.
-- A `<language>-practices` skill is a plug-in for `sanitize`: its `metadata` names `language`,
-  `extensions` and `manifests`, and the validator checks its section, gate-table and rule shape.
-  Each gate row carries a `Tier` (`quick`, `regular`, `deep`): the cheapest `/sanitize --mode`
-  that runs it. Add a language by adding one; never name a language inside `sanitize`.
+- A `<language>-practices` skill is a plug-in for `sanitize`, which lives in
+  `Les-Sherpas/agent-skills`: its `metadata` names `language`, `extensions` and `manifests`, and the
+  validator checks its section, gate-table and rule shape. Each gate row carries a `Tier` (`quick`,
+  `regular`, `deep`): the cheapest `/sanitize --mode` that runs it. Add a language by adding one;
+  never name a language inside `sanitize`.
 - `CLAUDE.md` is a symlink to `AGENTS.md`; only mention it on a line that also names `AGENTS.md`.
 - No absolute home paths with a real user name, no `__pycache__` or `*.pyc`, no file over 1 MiB.
 - `agents/*.md` are omp sub-agent definitions. They're exempt from the portability rules and the
@@ -102,4 +101,3 @@ committed to this public repo, so the secrets are only as safe as the age key.
 | Which skill depends on which | `dependencies.md` |
 | Working papers for `assess-true-quality` | `docs/` |
 | MCP server list and SOPS store | `mcp/` |
-| Skill evals: shared `omp` provider, one directory per eval with its cases | `evals/` |

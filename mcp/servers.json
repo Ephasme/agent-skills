@@ -150,18 +150,6 @@
       "mcp"
     ]
   },
-  "overlord": {
-    "type": "stdio",
-    "command": "sh",
-    "args": [
-      "-c",
-      "exec \"$HOME/.local/bin/overlord\" mcp"
-    ],
-    "env": {
-      "OVERLORD_URL": "${OVERLORD_URL}",
-      "OVERLORD_TOKEN": "${OVERLORD_TOKEN}"
-    }
-  },
   "shadcn": {
     "type": "stdio",
     "command": "npx",
