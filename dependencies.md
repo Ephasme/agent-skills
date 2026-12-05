@@ -16,9 +16,6 @@ flowchart LR
   assess-true-quality -.->|routes to| fact-check-document
   assess-true-quality -.->|routes to| call-french-insurance-law-agent
   cbt -.->|sourcing discipline| cite-or-refuse
-  answer-minecraft -.->|sourcing discipline| cite-or-refuse
-  answer-minecraft -.->|routes Create questions to| answer-create-mod
-  answer-create-mod -.->|routes vanilla questions to| answer-minecraft
 
   refine-document -->|pass 1| strip-legacy-content
   refine-document -.->|pass 2| cite-or-refuse
@@ -31,3 +28,6 @@ The pipeline skills (`do`, `feature`, `campaign`, `bugfix`, `research`, `sanitiz
 `brainstorm-design`, `debug-systematically`, `scan-code-quality`, `refine-document`,
 `fact-check-document` and every `<language>-practices`); their map is in that repo's
 `dependencies.md`.
+
+The Minecraft skills (`answer-minecraft`, `answer-create-mod`) live in `spare-cycles/copain-skills`;
+`answer-minecraft` points to `cite-or-refuse` from here for sourcing discipline on other topics.
